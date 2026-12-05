@@ -22,7 +22,7 @@ final class PlainTextTest extends TestCase
 
     private function textPart(Email $message): ?string
     {
-        new AddPlainTextPart()->handle(new MessageSending($message, ['tone' => MailTone::routine]));
+        new AddPlainTextPart()->handle(new MessageSending($message, [Message::TONE_KEY => MailTone::routine]));
 
         return $message->getTextBody();
     }

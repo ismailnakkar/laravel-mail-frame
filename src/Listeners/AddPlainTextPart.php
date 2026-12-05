@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace MailFrame\Listeners;
 
 use Illuminate\Mail\Events\MessageSending;
+use MailFrame\Message;
 use MailFrame\Tone;
 
 /**
@@ -25,7 +26,7 @@ final class AddPlainTextPart
     public function handle(MessageSending $event): void
     {
         // Only a frame mail carries a Tone.
-        if (! ($event->data['tone'] ?? null) instanceof Tone || $event->message->getTextBody() !== null) {
+        if (! ($event->data[Message::TONE_KEY] ?? null) instanceof Tone || $event->message->getTextBody() !== null) {
             return;
         }
 

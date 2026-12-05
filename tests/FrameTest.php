@@ -167,9 +167,9 @@ final class FrameTest extends TestCase
         $this->assertSame(4, substr_count($html, e($url)), 'Button href, bare URL href, bare URL text, footer href.');
     }
 
-    public function test_facts_take_a_list_where_two_rows_share_a_label(): void
+    public function test_facts_take_a_list_of_fact_rows_where_two_share_a_label(): void
     {
-        $html = $this->html($this->message()->facts([['label' => 'Link', 'value' => 'one'], ['label' => 'Link', 'value' => 'two']]));
+        $html = $this->html($this->message()->facts([new Fact('Link', 'one'), new Fact('Link', 'two')]));
 
         $this->assertSame(2, substr_count($html, '>Link</th>'));
     }
@@ -179,7 +179,7 @@ final class FrameTest extends TestCase
         $message = $this->message()->facts(['A' => null, 'B' => '', 'C' => '0', 'D' => 0]);
 
         $this->assertSame(['C', 'D'], array_column($message->blocks[0]->rows, 'label'));
-        $this->assertSame([['label' => 'Z', 'value' => 0]], array_map(get_object_vars(...), $this->message()->facts([['label' => 'Y', 'value' => null], ['label' => 'Z', 'value' => 0]])->blocks[0]->rows));
+        $this->assertSame([['label' => 'Z', 'value' => 0]], array_map(get_object_vars(...), $this->message()->facts([new Fact('Y', null), new Fact('Z', 0)])->blocks[0]->rows));
     }
 
     public function test_a_block_with_nothing_to_print_adds_nothing(): void
@@ -204,7 +204,7 @@ final class FrameTest extends TestCase
 
     public function test_each_fact_row_picks_its_own_shape(): void
     {
-        $message = $this->message()->facts(['A' => null, 'B' => '1', ['label' => 'C', 'value' => '2']]);
+        $message = $this->message()->facts(['A' => null, 'B' => '1', new Fact('C', '2')]);
 
         $this->assertSame(['B', 'C'], array_column($message->blocks[0]->rows, 'label'));
     }
@@ -241,6 +241,22 @@ final class FrameTest extends TestCase
         $this->expectException(TypeError::class);
 
         $this->message()->facts(['Paid', 'Shipped']);
+    }
+
+    /** @return iterable<string, array{array<array-key, mixed>}> */
+    public static function labelAndValueArrays(): iterable
+    {
+        yield 'in a list' => [[['label' => 'Link', 'value' => 'one']]];
+        yield 'as a map entry' => [['A' => '1', ['label' => 'Link', 'value' => 'one']]];
+    }
+
+    /** @param  array<array-key, mixed>  $rows */
+    #[DataProvider('labelAndValueArrays')]
+    public function test_label_and_value_arrays_fail_loudly(array $rows): void
+    {
+        $this->expectException(TypeError::class);
+
+        $this->message()->facts($rows);
     }
 
     public function test_an_htmlable_fact_or_panel_prints_as_given(): void

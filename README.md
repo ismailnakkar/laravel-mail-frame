@@ -91,9 +91,9 @@ place.
 | `footer($text, $url = null)`              | Prints small print every mail shares, then the site name linked to `$url` or `app.url`.     |
 | `content($content)`                       | Lays out a package's mail (see Package mail).                                               |
 
-`facts()` takes a map, or a list of `['label' => …, 'value' => …]` rows when two share a label. A value prints as Blade
-would print it and keeps its lines. `facts()`, `bullets()` and `panel()` drop whatever prints nothing, so a conditional
-value needs no branch.
+`facts()` takes a map, or a list of `MailFrame\Blocks\Fact` rows (`new Fact($label, $value)`) when two share a label.
+A value prints as Blade would print it and keeps its lines. `facts()`, `bullets()` and `panel()` drop whatever prints
+nothing, so a conditional value needs no branch.
 
 The rest of `MailMessage` works: `subject()`, `from()`, `replyTo()`, `attach()` and so on. `text()` adds your own text
 view and keeps the frame. What picks Laravel's template or colour does nothing (`level()`, `error()`, `success()`,
@@ -193,8 +193,9 @@ The logo, or the site name without one, is centred above the card in every langu
 Use a PNG on an opaque background for the logo: Outlook 2016 and older cannot show SVG, and a transparent PNG inverts in
 dark mode.
 
-To change the markup itself, copy the view to `resources/views/vendor/mail-frame/email.blade.php`. You then own it: a
-package update no longer reaches it.
+To change the markup itself, copy the view to `resources/views/vendor/mail-frame/email.blade.php`, or one block's
+partial to `resources/views/vendor/mail-frame/blocks/`, such as `facts.blade.php`. You then own the copy: a package
+update no longer reaches it.
 
 ## Translations
 
@@ -214,8 +215,10 @@ has no file either, the button's line prints its key, so add one; a fact falls b
 - `MailFrame\Tone`: the interface your tones implement: `accent()`, `tint()` and `border()`, each a hex colour.
 - `MailFrame\Blocks\Block`: the interface of a body block, one readonly class per type (see Testing). Its `type` is a
   `MailFrame\BlockType` case: `line`, `bullets`, `facts`, `panel` or `action`.
-- The view `mail-frame::email`, the config file `mail-frame` (publish tag `mail-frame-config`) and the translation file
-  `mail-frame::email`.
+- `MailFrame\Blocks\Fact`: a fact row, `new Fact($label, $value)`, for `facts()` when two rows share a label.
+- The view `mail-frame::email`, which reads the footer as a `MailFrame\Footer` with `text` and `url`, and its block
+  partials `mail-frame::blocks.{type}`; the config file `mail-frame` (publish tag `mail-frame-config`) and the
+  translation file `mail-frame::email`.
 
 Anything else, such as the listener that makes the text part, is internal and may change in any release.
 
@@ -250,6 +253,15 @@ $this->assertSame('$40.00', array_column($mail->blocks[1]->rows, 'value', 'label
 ```
 
 ## Upgrading
+
+### From 0.8
+
+`facts()` no longer takes `['label' => …, 'value' => …]` arrays, in a list or as a map entry; either throws a
+`TypeError` now. Pass `MailFrame\Blocks\Fact` rows, `new Fact('Link', $one)`, instead. A map of label => value is
+unchanged, and a map entry may be a `Fact`. If you copied the view to `resources/views/vendor/mail-frame`, the footer
+is now a `MailFrame\Footer`: read `$footer->text` and `$footer->url`, not `$footer['text']` and `$footer['url']`. Each
+block prints from its own partial under `blocks/` now, so a copied `email.blade.php` keeps the markup it holds.
+`BlockType` is a pure enum now: `->value`, `from()` and `tryFrom()` are gone, so compare cases.
 
 ### From 0.7
 

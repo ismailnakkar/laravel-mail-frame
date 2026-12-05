@@ -20,6 +20,7 @@ use MailContent\Content;
 use MailFrame\Blocks\Line as FrameLine;
 use MailFrame\Blocks\Panel as FramePanel;
 use MailFrame\BlockType;
+use MailFrame\Message;
 use MailFrame\Tests\Fixtures\Alert;
 use MailFrame\Tests\Fixtures\MailTone;
 
@@ -85,7 +86,7 @@ final class ContentTest extends TestCase
     {
         $message = $this->message()->tone(MailTone::action)->content($this->content([], error: true));
 
-        $this->assertSame(MailTone::action, $message->viewData['tone']);
+        $this->assertSame(MailTone::action, $message->viewData[Message::TONE_KEY]);
     }
 
     public function test_the_greeting_and_preheader_are_set_only_when_given(): void

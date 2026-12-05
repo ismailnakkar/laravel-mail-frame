@@ -5,11 +5,22 @@ declare(strict_types=1);
 namespace MailFrame;
 
 /** What a body block in Message::$blocks prints: the block's `type` is the case. */
-enum BlockType: string
+enum BlockType
 {
-    case line = 'line';
-    case bullets = 'bullets';
-    case facts = 'facts';
-    case panel = 'panel';
-    case action = 'action';
+    case line;
+    case bullets;
+    case facts;
+    case panel;
+    case action;
+
+    public function view(): string
+    {
+        return match ($this) {
+            self::line    => 'mail-frame::blocks.line',
+            self::bullets => 'mail-frame::blocks.bullets',
+            self::facts   => 'mail-frame::blocks.facts',
+            self::panel   => 'mail-frame::blocks.panel',
+            self::action  => 'mail-frame::blocks.action',
+        };
+    }
 }

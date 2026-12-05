@@ -26,6 +26,13 @@ class Message extends MailMessage
     public const string POP_DIRECTIONAL_ISOLATE = "\u{2069}";
 
     /**
+     * The view-data key of the mail's tone, which also marks a frame mail for the plain-text listener.
+     *
+     * @internal
+     */
+    public const string TONE_KEY = 'tone';
+
+    /**
      * The block classes rather than their interface, so a caller reads a block's own properties with no instanceof.
      *
      * @var list<Line|Bullets|Facts|Panel|Button>
@@ -36,7 +43,7 @@ class Message extends MailMessage
     public function __construct(private readonly Tone $neutral)
     {
         // A view, never the markdown pipeline: Markdown::render() re-serialises through DOMDocument.
-        $this->view('mail-frame::email', ['tone' => $neutral]);
+        $this->view('mail-frame::email', [self::TONE_KEY => $neutral]);
     }
 
     /**
@@ -52,7 +59,7 @@ class Message extends MailMessage
 
     public function tone(Tone $tone): static
     {
-        $this->viewData['tone'] = $tone;
+        $this->viewData[self::TONE_KEY] = $tone;
 
         return $this;
     }
@@ -101,19 +108,17 @@ class Message extends MailMessage
     }
 
     /**
-     * label => value rows, or a list of label/value pairs where two rows may share a label. A value that prints nothing
-     * drops its row.
+     * label => value rows, or Fact rows where two rows share a label. A value that prints nothing drops its row.
      *
      * @param  array<array-key, mixed>  $rows
      */
     public function facts(array $rows): static
     {
-        if (! array_is_list($rows)) {
-            // (string): PHP turns a numeric key such as '2024' into an int.
-            $rows = Arr::map($rows, static fn (mixed $value, int|string $label): array => is_array($value) ? $value : ['label' => (string)$label, 'value' => $value]);
-        }
-
-        $facts = array_map(static fn (array $row): Fact => new Fact($row['label'], $row['value']), $rows);
+        // A list must hold Fact rows, so a list of bare values throws rather than printing 0, 1, … as labels.
+        // (string): PHP turns a numeric key such as '2024' into an int.
+        $facts = array_is_list($rows)
+            ? array_map(static fn (Fact $fact): Fact => $fact, $rows)
+            : Arr::map($rows, static fn (mixed $value, int|string $label): Fact => $value instanceof Fact ? $value : new Fact((string)$label, $value));
         $facts = array_values(array_filter($facts, static fn (Fact $fact): bool => self::prints($fact->value)));
 
         if ($facts !== []) {
@@ -159,16 +164,12 @@ class Message extends MailMessage
     /** Small print under the card, then the site name linked to $url. */
     public function footer(string|Htmlable $text, ?string $url = null): static
     {
-        $this->viewData['footer'] = ['text' => $text, 'url' => $url ?? config('app.url')];
+        $this->viewData['footer'] = new Footer($text, $url ?? config()->string('app.url'));
 
         return $this;
     }
 
-    /**
-     * A package's mail: its subject, heading, preheader and greeting when it has them, then its blocks in order, a block
-     * with no layout here as its lines(). The tone stays yours, so set it with tone(); call greeting() after this to word
-     * your own.
-     */
+    /** Leaves the tone alone, so set it with tone(); call greeting() after this to word your own. */
     public function content(Content $content): static
     {
         $this->subject($content->subject)->heading($content->heading);
@@ -186,7 +187,7 @@ class Message extends MailMessage
                 $block instanceof ContentBlocks\Line       => $this->line($block->text),
                 $block instanceof ContentBlocks\LinkedLine => $this->line(self::linkedLine($block)),
                 $block instanceof ContentBlocks\Bullets    => $this->bullets($block->items),
-                $block instanceof ContentBlocks\Facts      => $this->facts(array_map(self::factRow(...), $block->rows)),
+                $block instanceof ContentBlocks\Facts      => $this->facts(array_map(self::fact(...), $block->rows)),
                 $block instanceof ContentBlocks\Panel      => $this->panel($block->text),
                 $block instanceof ContentBlocks\Links      => $this->bullets(array_map(self::link(...), $block->links)),
                 $block instanceof ContentBlocks\Button     => $this->action($block->text, $block->url),
@@ -221,10 +222,9 @@ class Message extends MailMessage
         return $start . preg_replace('/\r\n?|\n/', "{$end}\n{$start}", $text) . $end;
     }
 
-    /** @return array{label: string, value: string} */
-    private static function factRow(ContentBlocks\Fact $fact): array
+    private static function fact(ContentBlocks\Fact $fact): Fact
     {
-        return ['label' => $fact->label, 'value' => $fact->value];
+        return new Fact($fact->label, $fact->value);
     }
 
     private static function link(ContentBlocks\Link $link): Htmlable
