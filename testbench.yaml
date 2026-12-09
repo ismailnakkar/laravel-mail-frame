@@ -1,0 +1,3 @@
+# Larastan boots through Testbench: without the provider it cannot see the mail-frame:: views.
+providers:
+  - MailFrame\MailFrameServiceProvider

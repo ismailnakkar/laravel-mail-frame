@@ -49,7 +49,7 @@ class Message extends MailMessage
     /**
      * Adds to the frame's data, where MailMessage would wipe it. text() lands here too.
      *
-     * @param  array<string, string|null>|string  $view
+     * @param  array<view-string>|view-string  $view
      * @param  array<string, mixed>  $data
      */
     public function view($view, array $data = []): static
