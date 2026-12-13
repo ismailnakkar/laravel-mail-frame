@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace MailFrame\Tests;
 
-use MailContent\Audience;
 use MailContent\Blocks\Block;
 use MailContent\Blocks\Bullets;
 use MailContent\Blocks\Button;
@@ -119,6 +118,6 @@ final class ContentTest extends TestCase
     /** @param  list<Block>  $blocks */
     private function content(array $blocks, ?string $greeting = null, ?string $preheader = null, bool $error = false): Content
     {
-        return new Content(Alert::failed, Audience::member, 'Subject', 'Heading', $blocks, $greeting, $preheader, $error);
+        return new Content(Alert::failed, 'Subject', 'Heading', $blocks, $greeting, $preheader, $error);
     }
 }

@@ -254,6 +254,12 @@ $this->assertSame('$40.00', array_column($mail->blocks[1]->rows, 'value', 'label
 
 ## Upgrading
 
+### From 0.9
+
+0.10 requires `ismailnakkar/laravel-mail-content` `^2.0`, where a mail's enum says who it is for: update it together
+with the packages that send you mail through it. A template that read `$content->audience` reads
+`$content->mail->audience()`. Nothing else changes.
+
 ### From 0.8
 
 `facts()` no longer takes `['label' => …, 'value' => …]` arrays, in a list or as a map entry; either throws a
