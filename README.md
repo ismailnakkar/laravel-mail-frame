@@ -5,7 +5,7 @@ support, and a plain-text part on every message.
 
 ## Install
 
-Needs PHP 8.4+, `ext-intl` and Laravel 13.
+Needs PHP 8.4+, `ext-intl` and Laravel 13.10+.
 
 ```bash
 composer require ismailnakkar/laravel-mail-frame
@@ -253,6 +253,10 @@ $this->assertSame('$40.00', array_column($mail->blocks[1]->rows, 'value', 'label
 ```
 
 ## Upgrading
+
+### From 0.10
+
+Nothing to change in code. 0.11 requires Laravel 13.10 or newer.
 
 ### From 0.9
 
