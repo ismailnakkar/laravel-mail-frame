@@ -43,6 +43,7 @@
             .mail-pad { padding-left: 22px !important; padding-right: 22px !important; }
             .mail-head { padding-top: 24px !important; }
             .mail-body { padding-bottom: 24px !important; }
+            .mail-label { width: 23% !important; }
         }
     </style>
 </head>
@@ -51,7 +52,9 @@
     <div style="display:none; mso-hide:all; font-size:1px; color:{{ $colors['page'] }}; line-height:1px; max-height:0; max-width:0; opacity:0; overflow:hidden;">{{ $preheader }}</div>
 @endif
 {{-- lang and dir again on the outer table: Gmail drops the attributes of <html> and <body>. --}}
-<table role="presentation" lang="{{ $lang }}" width="100%" cellpadding="0" cellspacing="0" border="0" dir="{{ $dir }}" style="background:{{ $colors['page'] }};">
+{{-- A word wider than its line, such as a wallet address, breaks: every cell inherits it. Two properties, as Gmail ignores --}}
+{{-- the first and Yahoo the second. word-wrap is the old name of overflow-wrap, which neither supports. --}}
+<table role="presentation" lang="{{ $lang }}" width="100%" cellpadding="0" cellspacing="0" border="0" dir="{{ $dir }}" style="background:{{ $colors['page'] }}; word-wrap:anywhere; word-break:break-word;">
     <tr>
         <td align="center" style="padding:32px 12px 36px;">
             {{-- Outlook ignores max-width: this table fixes the column at 600px. --}}

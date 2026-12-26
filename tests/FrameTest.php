@@ -23,6 +23,8 @@ use TypeError;
 
 final class FrameTest extends TestCase
 {
+    private const string WALLET = '0x52908400098527886E0F7030069857D2E4169EE7';
+
     public function test_blocks_render_in_the_order_they_were_added(): void
     {
         config(['mail-frame.logo' => 'img/logo-email.png']);
@@ -107,6 +109,39 @@ final class FrameTest extends TestCase
         $this->assertStringContainsString('<!--[if mso]></td></tr></table><![endif]-->', $html);
         $this->assertStringContainsString('display:none; mso-hide:all;', $html);
         $this->assertStringContainsString("font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;", $html);
+    }
+
+    /** No cell sets the rule again, so what this finds is what every block, the header and the footer inherit. */
+    public function test_a_long_word_breaks_in_every_part_of_the_mail(): void
+    {
+        $html = $this->html($this->message()
+            ->heading(self::WALLET)->greeting(self::WALLET)->line(self::WALLET)->bullets([self::WALLET])
+            ->facts([self::WALLET => self::WALLET])->panel(self::WALLET)->action(self::WALLET, 'https://example.test')
+            ->salutation(self::WALLET)->footnote(self::WALLET)->footer(self::WALLET));
+
+        $this->assertStringContainsString('background:#f5f6f8; word-wrap:anywhere; word-break:break-word;">', $html);
+        $this->assertSame(1, substr_count($html, 'word-wrap:'));
+        $this->assertSame(['break-word', 'break-all'], $this->wordBreaks($html), "Only a button's URL has a rule of its own.");
+    }
+
+    public function test_an_everyday_word_in_a_fact_keeps_its_column_wide_enough(): void
+    {
+        $html = $this->html($this->message()->facts(['Amount' => '$12,345,678.90', 'Wallet' => self::WALLET, self::WALLET => 'Paid']));
+
+        $this->assertMatchesRegularExpression('~<th [^>]*style="width:40%; padding:9px 0; word-wrap:normal; word-break:normal; [^>]*>Amount</th><td [^>]*style="padding:9px 0; word-wrap:normal; word-break:normal; [^>]*>\$12,345,678\.90</td>~', $html);
+        $this->assertMatchesRegularExpression('~<th [^>]*style="width:40%; padding:9px 0; word-wrap:normal; word-break:normal; [^>]*>Wallet</th><td [^>]*style="padding:9px 0; font-family[^>]*>' . self::WALLET . '</td>~', $html);
+        $this->assertMatchesRegularExpression('~<th [^>]*style="width:40%; padding:9px 0; font-family[^>]*>' . self::WALLET . '</th><td [^>]*style="padding:9px 0; word-wrap:normal; word-break:normal; [^>]*>Paid</td>~', $html);
+    }
+
+    public function test_labels_beside_a_long_value_get_narrower_on_a_phone(): void
+    {
+        $label = '<th scope="row" class="mail-label" align="left" style="width:28%; ';
+
+        $html = $this->html($this->message()->facts(['Wallet' => self::WALLET]));
+
+        $this->assertStringContainsString($label, $html);
+        $this->assertStringContainsString('.mail-label { width: 23% !important; }', $html);
+        $this->assertStringNotContainsString('class="mail-label"', $this->html($this->message()->facts(['Amount' => '$40.00'])));
     }
 
     public function test_a_plain_mail_message_keeps_laravels_own_template(): void
@@ -474,5 +509,13 @@ final class FrameTest extends TestCase
     {
         $this->assertContains(config_path('mail-frame.php'), ServiceProvider::pathsToPublish(MailFrameServiceProvider::class, 'mail-frame-config'));
         $this->assertSame([], ServiceProvider::pathsToPublish(MailFrameServiceProvider::class, 'mail-frame-views'));
+    }
+
+    /** @return list<string> */
+    private function wordBreaks(string $html): array
+    {
+        preg_match_all('/word-break:([\w-]+)/', $html, $found);
+
+        return $found[1];
     }
 }

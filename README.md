@@ -95,6 +95,10 @@ place.
 A value prints as Blade would print it and keeps its lines. `facts()`, `bullets()` and `panel()` drop whatever prints
 nothing, so a conditional value needs no branch.
 
+A word wider than its line, such as a wallet address or a URL, breaks, so it does not make the mail wider than a phone.
+In `facts()` a word breaks only if it has 17 characters or more and does not fit beside the other column on a phone, so an
+amount stays whole. Outlook on Windows ignores this.
+
 The rest of `MailMessage` works: `subject()`, `from()`, `replyTo()`, `attach()` and so on. `text()` adds your own text
 view and keeps the frame. What picks Laravel's template or colour does nothing (`level()`, `error()`, `success()`,
 `theme()`, `template()`), so use `tone()`. `markdown()`, or `view()` with another view, leaves the frame behind, blocks
@@ -253,6 +257,13 @@ $this->assertSame('$40.00', array_column($mail->blocks[1]->rows, 'value', 'label
 ```
 
 ## Upgrading
+
+### From 0.11
+
+Nothing to change in code. A long word breaks now where it used to widen the mail. If you copied `email.blade.php`, add
+`word-wrap:anywhere; word-break:break-word;` to the style of its outer table and the `.mail-label` rule to its
+`<style>`, as in the package's view, and update a copied `blocks/facts.blade.php` with it: without its part, amounts can
+break too. Update any test of yours that pins the old styles.
 
 ### From 0.10
 
