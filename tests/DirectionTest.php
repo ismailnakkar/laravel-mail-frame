@@ -10,6 +10,19 @@ use PHPUnit\Framework\Attributes\DataProvider;
 
 final class DirectionTest extends TestCase
 {
+    public function test_the_line_below_the_card_can_name_the_button_only_where_there_are_more(): void
+    {
+        app('translator')->addLines(['email.trouble-clicking' => '{1} Not working?|[2,*] ":action" not working?'], 'en', 'mail-frame');
+        $message = $this->message()->action('Pay', 'https://example.test/pay');
+
+        $this->assertStringContainsString('>Not working?<br />', $this->html($message));
+
+        $html = $this->html($message->action('Open', 'https://example.test/open'));
+
+        $this->assertStringContainsString('>&quot;Pay&quot; not working?<br />', $html);
+        $this->assertStringContainsString('>&quot;Open&quot; not working?<br />', $html);
+    }
+
     public function test_a_left_to_right_mail_carries_no_marks(): void
     {
         $html = $this->html($this->message()->facts(['Amount' => '$1.00'])->action('Go', 'https://example.test'));

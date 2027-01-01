@@ -1,0 +1,1 @@
+<h2 style="margin:{{ $loop->first && ! $greeting ? '0' : '24px' }} 0 10px; font-family:{!! $font !!}; font-size:15px; line-height:1.4; font-weight:700; color:{{ $colors['heading'] }};">{{ $block->title }}</h2>

@@ -1,0 +1,42 @@
+Acme
+
+Heading <i>
+
+Hello sam,
+
+First line
+
+Second
+
+Third <https://example.test/a>
+
+- One
+- Two
+
+Amount: $40.00
+Address: 0x52908400098527886E0F7030069857D2E4169EE7
+
+Links: https://example.test/1
+https://example.test/2
+Count: 0
+
+Rechtsschutzversicherung: 25. Dezember 2026
+
+Quoted
+twice
+
+Owned markup
+
+Go & pay <https://example.test/go?a=1&b=2>
+
+Report <https://example.test/report>
+
+Last line
+
+Thanks
+The Acme team
+
+Footnote
+
+Small print
+Acme <https://example.test/home>

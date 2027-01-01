@@ -13,10 +13,16 @@ use MailContent\Blocks as ContentBlocks;
 use MailContent\Content;
 use MailFrame\Blocks\Bullets;
 use MailFrame\Blocks\Button;
+use MailFrame\Blocks\Code;
+use MailFrame\Blocks\Column;
 use MailFrame\Blocks\Fact;
 use MailFrame\Blocks\Facts;
+use MailFrame\Blocks\Figure;
 use MailFrame\Blocks\Line;
 use MailFrame\Blocks\Panel;
+use MailFrame\Blocks\Section;
+use MailFrame\Blocks\Table;
+use SensitiveParameter;
 
 /** Blocks print in call order, which intro and outro lines cannot do. A string is text; owned markup is an Htmlable. */
 class Message extends MailMessage
@@ -35,11 +41,11 @@ class Message extends MailMessage
     /**
      * The block classes rather than their interface, so a caller reads a block's own properties with no instanceof.
      *
-     * @var list<Line|Bullets|Facts|Panel|Button>
+     * @var list<Line|Bullets|Facts|Panel|Button|Section|Figure|Code|Table>
      */
     public array $blocks = [];
 
-    /** @param  Tone  $neutral  the default for tone() and every panel */
+    /** @param  Tone  $neutral  the default for tone() and every panel, and the ground of a figure and a code */
     public function __construct(private readonly Tone $neutral)
     {
         // A view, never the markdown pipeline: Markdown::render() re-serialises through DOMDocument.
@@ -60,6 +66,14 @@ class Message extends MailMessage
     public function tone(Tone $tone): static
     {
         $this->viewData[self::TONE_KEY] = $tone;
+
+        return $this;
+    }
+
+    /** The frame of this mail alone; unset, it is the config's. */
+    public function look(Look $look): static
+    {
+        $this->viewData['look'] = $look;
 
         return $this;
     }
@@ -128,11 +142,58 @@ class Message extends MailMessage
         return $this;
     }
 
-    /** A quoted block. A string keeps its lines. */
-    public function panel(string|Htmlable|null $text, ?Tone $tone = null): static
+    /** A quoted block, under a bold $title if given. A string keeps its lines. */
+    public function panel(string|Htmlable|null $text, ?Tone $tone = null, ?string $title = null): static
     {
         if (self::prints($text)) {
-            $this->blocks[] = new Panel($text, $tone ?? $this->neutral);
+            $this->blocks[] = new Panel($text, $tone ?? $this->neutral, $title);
+        }
+
+        return $this;
+    }
+
+    /** The title of what follows it, smaller than heading(). */
+    public function section(string $title): static
+    {
+        $this->blocks[] = new Section($title);
+
+        return $this;
+    }
+
+    /** What the mail is about, such as an amount, in large letters. */
+    public function figure(string $label, mixed $value): static
+    {
+        if (self::prints($value)) {
+            $this->blocks[] = new Figure($label, $value, $this->neutral);
+        }
+
+        return $this;
+    }
+
+    /** A one-time code in large letters, to type or to copy. */
+    public function code(#[SensitiveParameter] ?string $code): static
+    {
+        if (self::prints($code)) {
+            $this->blocks[] = new Code($code, $this->neutral);
+        }
+
+        return $this;
+    }
+
+    /**
+     * Rows under column headings. The first column names its row, the others end at the same edge, as numbers do. No rows,
+     * no table.
+     *
+     * @param  array<string|Column>  $columns
+     * @param  array<array<mixed>>  $rows  a cell for each column
+     */
+    public function table(array $columns, array $rows): static
+    {
+        if ($rows !== []) {
+            $this->blocks[] = new Table(
+                array_map(static fn (string|Column $column): Column => $column instanceof Column ? $column : new Column($column), array_values($columns)),
+                array_map(array_values(...), array_values($rows)),
+            );
         }
 
         return $this;

@@ -23,6 +23,8 @@ final class AddPlainTextPart
     /** A text part goes out unread, so a language and fallback with no separator get this rather than the key. */
     private const string PLAIN_FACT_SEPARATOR = ': ';
 
+    private const string CELL_SEPARATOR = ' | ';
+
     public function handle(MessageSending $event): void
     {
         // Only a frame mail carries a Tone.
@@ -58,9 +60,13 @@ final class AddPlainTextPart
         ]);
 
         $text = $this->replace($text, [
-            '#\s*<li\b[^>]*+>#i'       => "\n- ",
-            '#<br\b[^>]*+>\R?#i'       => "\n",
-            '#</th>\s*+<td\b[^>]*+>#i' => $this->factSeparator(),
+            '#\s*<li\b[^>]*+>#i' => "\n- ",
+            '#<br\b[^>]*+>\R?#i' => "\n",
+            // The frame's own table: a row on a line. Before the rule for a fact, as its first cell is a <th> too.
+            '#</t[dh]>\s*+</tr>\s*+<tr>\s*+<th class="mail-cell[^>]*+>#' => "\n",
+            '#</t[dh]>\s*+<t[dh] class="mail-cell[^>]*+>#'               => self::CELL_SEPARATOR,
+            '#</p>\s*+<p class="mail-figure"[^>]*+>#'                    => $this->factSeparator(),
+            '#</th>\s*+<td\b[^>]*+>#i'                                   => $this->factSeparator(),
             // scope="row" is the frame's own fact row: a caller's table keeps the gap between its rows.
             '#</td>\s*+</tr>\s*+(?=<tr\b[^>]*+>\s*+<th\s++scope="row")#i'         => "\n",
             '#</(p|div|tr|h[1-6]|ul|ol|table|blockquote|center|dd|dt|section)>#i' => "\n\n",

@@ -14,9 +14,6 @@ use MailFrame\Blocks\Fact;
  */
 final readonly class FactColumns
 {
-    /** Shorter words, such as an amount, never break. */
-    private const int LONG_WORD = 17;
-
     /** Characters that a label and its value have side by side on the narrowest phone, 320px wide. */
     private const int ROOM = 28;
 
@@ -38,13 +35,13 @@ final readonly class FactColumns
     /** @param  list<Fact>  $rows */
     public function __construct(array $rows)
     {
-        $label = max([0, ...array_map(static fn (Fact $row): int => self::longestWord($row->label), $rows)]);
-        $value = max([0, ...array_map(static fn (Fact $row): int => self::longestWord($row->value), $rows)]);
+        $label = self::longestWord(array_column($rows, 'label'));
+        $value = self::longestWord(array_column($rows, 'value'));
 
         $this->fits = $label + $value <= self::ROOM;
         $this->labelWidth = match (true) {
-            $this->fits, ($label >= self::LONG_WORD) === ($value >= self::LONG_WORD) => self::EVEN,
-            $label >= self::LONG_WORD                                                => self::LONG_LABEL,
+            $this->fits, ($label >= TextWidth::LONG) === ($value >= TextWidth::LONG) => self::EVEN,
+            $label >= TextWidth::LONG                                                => self::LONG_LABEL,
             default                                                                  => self::LONG_VALUE,
         };
         $this->narrowLabels = $this->labelWidth === self::LONG_VALUE;
@@ -53,19 +50,12 @@ final readonly class FactColumns
     /** Whether the words of this label or value may break. */
     public function breaks(mixed $text): bool
     {
-        return ! $this->fits && self::longestWord($text) >= self::LONG_WORD;
+        return ! $this->fits && new TextWidth($text)->hasLongWord();
     }
 
-    /** In characters, as Blade would print the text. */
-    private static function longestWord(mixed $text): int
+    /** @param  list<mixed>  $texts */
+    private static function longestWord(array $texts): int
     {
-        $printed = (string)preg_replace('/<br\b[^>]*>/i', ' ', e($text));
-        $words = html_entity_decode(strip_tags($printed));
-
-        // Where a line can break: at a space (not a no-break space, so no \s), a zero-width space or a soft hyphen, and
-        // anywhere in the scripts that put no spaces between words.
-        preg_match_all('/[^ \t\r\n\x{200B}\x{AD}\p{Han}\p{Hiragana}\p{Katakana}\p{Thai}\p{Lao}\p{Khmer}\p{Myanmar}]+/u', $words, $found);
-
-        return max([0, ...array_map(mb_strlen(...), $found[0])]);
+        return max([0, ...array_map(static fn (mixed $text): int => new TextWidth($text)->longestWord, $texts)]);
     }
 }

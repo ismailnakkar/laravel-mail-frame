@@ -72,28 +72,40 @@ public function toMail(object $notifiable): Message
 }
 ```
 
-`line()`, `bullets()`, `facts()`, `panel()` and `action()` print in the order you call them; everything else has a fixed
-place.
+The blocks, `line()`, `bullets()`, `facts()`, `figure()`, `code()`, `table()`, `section()`, `panel()` and `action()`, print
+in the order you call them; everything else has a fixed place.
 
-| Method                                    | Does                                                                                        |
-|-------------------------------------------|---------------------------------------------------------------------------------------------|
-| `tone($tone)`                             | Colours the line across the card and the buttons.                                           |
-| `preheader($text)`                        | Sets the line a client shows after the subject. Unset, it scrapes the body.                 |
-| `heading($text)`                          | Prints the title of the card.                                                               |
-| `greeting($text)`                         | Prints the opening line. Unset, nothing.                                                    |
-| `line($text)`                             | Prints a paragraph. `lines()`, `lineIf()` and `linesIf()` work too.                         |
-| `bullets($items)`                         | Prints a list.                                                                              |
-| `facts($rows)`                            | Prints ruled label and value rows.                                                          |
-| `panel($text, $tone = null)`              | Prints a quoted block that keeps its lines, in your neutral tone unless the call names one. |
-| `action($text, $url, $tone = null)`       | Prints a button in the mail's tone unless the call names one, and its URL below the card.   |
-| `salutation($text, $signature = null)`    | Signs off, then signs with `$signature` or `config('app.name')`. Unset, nothing.            |
-| `footnote($text)`                         | Prints a note about this mail, below the card.                                              |
-| `footer($text, $url = null)`              | Prints small print every mail shares, then the site name linked to `$url` or `app.url`.     |
-| `content($content)`                       | Lays out a package's mail (see Package mail).                                               |
+| Method                                      | Does                                                                                        |
+|---------------------------------------------|---------------------------------------------------------------------------------------------|
+| `tone($tone)`                               | Colours the line across the card and the buttons.                                           |
+| `preheader($text)`                          | Sets the line a client shows after the subject. Unset, it scrapes the body.                 |
+| `heading($text)`                            | Prints the title of the card.                                                               |
+| `greeting($text)`                           | Prints the opening line. Unset, nothing.                                                    |
+| `line($text)`                               | Prints a paragraph. `lines()`, `lineIf()` and `linesIf()` work too.                         |
+| `bullets($items)`                           | Prints a list.                                                                              |
+| `facts($rows)`                              | Prints ruled label and value rows.                                                          |
+| `figure($label, $value)`                    | Prints what the mail is about, such as an amount, in large letters under its label.         |
+| `code($code)`                               | Prints a one-time code in large letters, as one text to select and copy.                    |
+| `table($columns, $rows)`                    | Prints rows under column headings (see Tables).                                             |
+| `section($title)`                           | Prints a title above the blocks that follow it.                                             |
+| `panel($text, $tone = null, $title = null)` | Prints a quoted block that keeps its lines, in your neutral tone unless the call names one. |
+| `action($text, $url, $tone = null)`         | Prints a button in the mail's tone unless the call names one, and its URL below the card.   |
+| `salutation($text, $signature = null)`      | Signs off, then signs with `$signature` or `config('app.name')`. Unset, nothing.            |
+| `footnote($text)`                           | Prints a note about this mail, below the card.                                              |
+| `footer($text, $url = null)`                | Prints small print every mail shares, then the site name linked to `$url` or `app.url`.     |
+| `look($look)`                               | Gives this mail a logo, colours or a frame of its own (see Look).                           |
+| `content($content)`                         | Lays out a package's mail (see Package mail).                                               |
+
+A panel's `$title` stands in bold above its text: `->panel($reason, MailTone::security, title: 'Why')`.
 
 `facts()` takes a map, or a list of `MailFrame\Blocks\Fact` rows (`new Fact($label, $value)`) when two share a label.
-A value prints as Blade would print it and keeps its lines. `facts()`, `bullets()` and `panel()` drop whatever prints
-nothing, so a conditional value needs no branch.
+A value prints as Blade would print it and keeps its lines. `facts()`, `bullets()`, `figure()`, `code()` and `panel()` drop
+whatever prints nothing, and a `table()` without rows prints nothing, so a conditional value needs no branch.
+
+`figure()` and `code()` stand on the tint of your neutral tone, whatever the mail's tone. A long value gets smaller letters,
+so an amount up to `$1,234,567,890.00` or a code of 14 characters stays on one line of most phones. Use one of them in a
+mail, or nothing stands out. The inbox and a phone's notifications show how a mail starts: with a `preheader()`, the code
+stays out of there.
 
 A word wider than its line, such as a wallet address or a URL, breaks, so it does not make the mail wider than a phone.
 In `facts()` a word breaks only if it has 17 characters or more and does not fit beside the other column on a phone, so an
@@ -103,6 +115,31 @@ The rest of `MailMessage` works: `subject()`, `from()`, `replyTo()`, `attach()` 
 view and keeps the frame. What picks Laravel's template or colour does nothing (`level()`, `error()`, `success()`,
 `theme()`, `template()`), so use `tone()`. `markdown()`, or `view()` with another view, leaves the frame behind, blocks
 included.
+
+### Tables
+
+```php
+use MailFrame\Blocks\Column;
+
+->section('Your campaigns')
+->table(
+    ['Campaign', new Column('Views', hiddenOnPhone: true), 'Clicks', 'Spent'],
+    [
+        ['Autumn shoes', '120,430', '1,810', '$98.20'],
+        ['Trail shoes', '48,210', '640', '$37.45'],
+    ],
+)
+```
+
+The first column names its row. The others end at the same edge, as numbers do. A cell prints as Blade would print it, and
+a row needs a cell for each column, `null` for an empty one, or `table()` throws an `InvalidArgumentException`.
+
+The first column gives up its room to the others, where a text of up to 16 characters stays on one line. A phone has room
+for it and two columns of amounts. Give any other `hiddenOnPhone`, and only to what the reader can do without: it goes away
+on a screen of 480 pixels or less, but not in an app that ignores media queries, such as Gmail with an address of another
+provider, which then shows a mail that can be wider than the screen. The plain-text part has every column.
+
+### One subclass for the site
 
 Most sites want one subclass that sets the footer and the tone, so a notification only says what is new:
 
@@ -117,6 +154,31 @@ class SiteMail extends Message
     }
 }
 ```
+
+## Look
+
+The config says how the frame of every mail looks. `look()` changes it for one, such as the mail of one of two portals:
+
+```php
+use MailFrame\Colors;
+use MailFrame\Look;
+
+->look(new Look(
+    logo: 'img/logo-email-green.png',
+    logoInCard: true,
+    toneLine: false,
+    colors: new Colors(page: '#eaf6f4', border: '#c9e8e3', link: '#0f766e', figure: '#134e4a'),
+))
+```
+
+`Look` takes `logo`, `logoWidth`, `logoInCard`, `toneLine`, `smallPrintCentered` and `colors`, and `Colors` the keys of
+`colors`. What you leave out is the config's (see Configuration). Both are readonly, and their properties hold what applies,
+so `$look->colors->link` is the colour for a link that you style yourself.
+
+Buttons, and the ground of panels, figures and codes, take their colours from the tones. For a button in the colour of the
+portal, hand the constructor a neutral tone of that colour. A `Tone` can be a readonly class as well as an enum.
+
+With the logo in the card, the heading is 23 pixels instead of 20.
 
 ## Package mail
 
@@ -148,8 +210,9 @@ your own greeting, call `greeting()` after `content()`.
 
 ## Escaping
 
-A string is text. To print your own markup, pass an `Htmlable` to `line()`, `bullets()`, `facts()`, `panel()`,
-`footnote()` or `footer()`. It prints as given, so escape anything in it that you did not write:
+A string is text. To print your own markup, pass an `Htmlable` to `line()`, `bullets()`, `facts()`, `panel()`, `footnote()`
+or `footer()`, as the value of `figure()` or as a cell of `table()`. It prints as given, so escape anything in it that you
+did not write:
 
 ```php
 use Illuminate\Support\HtmlString;
@@ -161,10 +224,11 @@ use Illuminate\Support\HtmlString;
 
 The frame follows the language the mail is rendered in: Laravel sets it from the notification's `locale()`, or from
 `preferredLocale()` on a notifiable that implements `HasLocalePreference`. An Arabic, Hebrew or Persian mail gets
-`dir="rtl"`, and fact values, panels and a button's URL keep their own order.
+`dir="rtl"`, and fact values, figures, the cells of a table, panels and a button's URL keep their own order. A code reads left
+to right, with no mark that copying it would pick up. A logo in the card stands at the right.
 
-An `Htmlable` fact or panel is marked as a whole, so keep its markup inline, with `<span>`, `<strong>` and `<br>`. A `<div>`
-puts each mark on a line of its own, which adds a blank line above and below it.
+An `Htmlable` fact, figure, cell or panel is marked as a whole, so keep its markup inline, with `<span>`, `<strong>` and
+`<br>`. A `<div>` puts each mark on a line of its own, which adds a blank line above and below it.
 
 Use `Message::isolate()` for a value you put inside a right-to-left sentence, such as a name in a greeting. Call it in
 `toMail()`, where the language is set. It returns the text unchanged in a left-to-right language.
@@ -181,18 +245,23 @@ php artisan vendor:publish --tag=mail-frame-config
 
 Set only the keys you change.
 
-| Key              | Default   | Meaning                                                                     |
-|------------------|-----------|-----------------------------------------------------------------------------|
-| `logo`           | `null`    | A public PNG path, passed to `asset()`. `null` prints `config('app.name')`. |
-| `logo_width`     | `120`     | In pixels.                                                                  |
-| `colors.page`    | `#f5f6f8` | Behind the card.                                                            |
-| `colors.rule`    | `#e5e7eb` | The card's border and the rules between facts.                              |
-| `colors.heading` | `#111827` | The site name, the heading, fact values and panel text.                     |
-| `colors.text`    | `#374151` | The body.                                                                   |
-| `colors.muted`   | `#69717f` | Fact labels and everything below the card.                                  |
-| `colors.link`    | `#2563eb` | Links in the body.                                                          |
+| Key                    | Default   | Meaning                                                                                                     |
+|------------------------|-----------|-------------------------------------------------------------------------------------------------------------|
+| `logo`                 | `null`    | A public PNG path, passed to `asset()`. `null` prints `config('app.name')`.                                 |
+| `logo_width`           | `120`     | In pixels.                                                                                                  |
+| `logo_in_card`         | `false`   | `true` puts the logo at the start of the card, above a rule.                                                |
+| `tone_line`            | `true`    | The line across the card in the mail's tone.                                                                |
+| `small_print_centered` | `false`   | Centres everything below the card.                                                                          |
+| `colors.page`          | `#f5f6f8` | Behind the card.                                                                                            |
+| `colors.rule`          | `#e5e7eb` | The rules in the card, such as those between facts.                                                         |
+| `colors.heading`       | `#111827` | The site name, the heading, section titles, fact values, table cells after the first column and panel text. |
+| `colors.text`          | `#374151` | The body.                                                                                                   |
+| `colors.muted`         | `#69717f` | Fact labels, table headings and everything below the card.                                                  |
+| `colors.link`          | `#2563eb` | Links in the body.                                                                                          |
+| `colors.border`        | `null`    | The card's border. `null` follows `colors.rule`.                                                            |
+| `colors.figure`        | `null`    | A figure and a code. `null` follows `colors.heading`.                                                       |
 
-The logo, or the site name without one, is centred above the card in every language.
+The logo, or the site name without one, is centred above the card in every language unless `logo_in_card` is set.
 
 Use a PNG on an opaque background for the logo: Outlook 2016 and older cannot show SVG, and a transparent PNG inverts in
 dark mode.
@@ -205,7 +274,12 @@ update no longer reaches it.
 
 The line below the card that gives a button's URL, and what joins a fact's label to its value in the plain-text part,
 ship in English, French, Spanish and Arabic. To change them or add a language, set `trouble-clicking` and
-`fact-separator` in `lang/vendor/mail-frame/{locale}/email.php`. Keep the `:action` placeholder.
+`fact-separator` in `lang/vendor/mail-frame/{locale}/email.php`. The `:action` placeholder is the button's label.
+`trouble-clicking` can have a form for a mail with one button and one for a mail with more:
+
+```php
+'trouble-clicking' => '{1} Button not working? Open this address:|[2,*] ":action" not working? Open this address:',
+```
 
 A language with no file reads `app.fallback_locale`, and a region code such as `ar_SA` does not read `ar`. If the fallback
 has no file either, the button's line prints its key, so add one; a fact falls back to `: `.
@@ -216,10 +290,12 @@ has no file either, the button's line prints its key, so add one; a fact falls b
   right-to-left copy with `Message::FIRST_STRONG_ISOLATE` and `Message::POP_DIRECTIONAL_ISOLATE`, the marks the view
   uses too, and `$message->blocks` lists the body blocks in call order.
 - `Message::content(MailContent\Content $content): static` lays out a package's mail (see Package mail).
+- `MailFrame\Look` and `MailFrame\Colors`: the frame of one mail, for `look()` (see Look).
 - `MailFrame\Tone`: the interface your tones implement: `accent()`, `tint()` and `border()`, each a hex colour.
 - `MailFrame\Blocks\Block`: the interface of a body block, one readonly class per type (see Testing). Its `type` is a
-  `MailFrame\BlockType` case: `line`, `bullets`, `facts`, `panel` or `action`.
+  `MailFrame\BlockType` case: `line`, `bullets`, `facts`, `panel`, `action`, `section`, `figure`, `code` or `table`.
 - `MailFrame\Blocks\Fact`: a fact row, `new Fact($label, $value)`, for `facts()` when two rows share a label.
+- `MailFrame\Blocks\Column`: a column of `table()`, `new Column($heading, hiddenOnPhone: true)`.
 - The view `mail-frame::email`, which reads the footer as a `MailFrame\Footer` with `text` and `url`, and its block
   partials `mail-frame::blocks.{type}`; the config file `mail-frame` (publish tag `mail-frame-config`) and the
   translation file `mail-frame::email`.
@@ -239,16 +315,20 @@ $user->notify(new WithdrawalSent);
 $text = Mail::mailer()->getSymfonyTransport()->messages()->sole()->getOriginalMessage()->getTextBody();
 ```
 
-For `$mail = (new WithdrawalSent)->toMail($user)`, `$mail->viewData` holds the `tone` and, once set, the `heading`,
-`preheader` and `footnote`, and `$mail->blocks` the body blocks: one readonly object each, from `MailFrame\Blocks`.
+For `$mail = (new WithdrawalSent)->toMail($user)`, `$mail->viewData` holds the `tone` and, once set, the `look`,
+`heading`, `preheader` and `footnote`, and `$mail->blocks` the body blocks: one readonly object each, from `MailFrame\Blocks`.
 
 | Class     | `type`               | Other properties                                            |
 |-----------|----------------------|-------------------------------------------------------------|
 | `Line`    | `BlockType::line`    | `text`                                                      |
 | `Bullets` | `BlockType::bullets` | `items`                                                     |
 | `Facts`   | `BlockType::facts`   | `rows`, a list of `Fact`, each with a `label` and a `value` |
-| `Panel`   | `BlockType::panel`   | `text`, `tone`                                              |
+| `Panel`   | `BlockType::panel`   | `text`, `tone`, `title` (`null` without one)                |
 | `Button`  | `BlockType::action`  | `text`, `url`, `tone` (`null` follows the mail's)           |
+| `Section` | `BlockType::section` | `title`                                                     |
+| `Figure`  | `BlockType::figure`  | `label`, `value`, `tone`                                    |
+| `Code`    | `BlockType::code`    | `code`, `tone`                                              |
+| `Table`   | `BlockType::table`   | `columns`, a list of `Column`, and `rows`, a list of lists  |
 
 ```php
 $this->assertSame([BlockType::line, BlockType::facts, BlockType::action], array_column($mail->blocks, 'type'));
@@ -257,6 +337,23 @@ $this->assertSame('$40.00', array_column($mail->blocks[1]->rows, 'value', 'label
 ```
 
 ## Upgrading
+
+### From 0.12
+
+Nothing to change in code: a mail that uses nothing new keeps its HTML and its text byte for byte. New are `look()`,
+`section()`, `figure()`, `code()`, `table()`, a third argument of `panel()` for a title, and the config keys `logo_in_card`,
+`tone_line`, `small_print_centered`, `colors.border` and `colors.figure`.
+
+- A subclass of `Message` with a method of one of these names needs a signature that fits: `section(string $title): static`,
+  `figure(string $label, mixed $value): static`, `code(?string $code): static`,
+  `table(array $columns, array $rows): static`, `look(Look $look): static`. One that overrides `panel()` takes its third
+  argument.
+- A test that compares `get_object_vars()` of a `Panel` sees its `title`.
+- A `match` over `BlockType` without a `default` needs the new cases.
+- A copied `email.blade.php` goes on working, but knows nothing of `look()`, of a column that goes away on a phone and of
+  what keeps a `code()` out of the line in the inbox. Take the package's view again to use them, and the same for a copied
+  `blocks/panel.blade.php` and its title.
+- A `trouble-clicking` text of your own with a `|` in it is now read as forms for one button and for more.
 
 ### From 0.11
 
