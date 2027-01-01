@@ -7,7 +7,7 @@ namespace MailFrame;
 /** An app's enum of mail tones. Hex literals: mail clients cannot read CSS custom properties. */
 interface Tone
 {
-    /** The line across the top of the card, and the button. */
+    /** The button and, in the classic layout, the line across the top of the card. */
     public function accent(): string;
 
     /** A panel's background. */

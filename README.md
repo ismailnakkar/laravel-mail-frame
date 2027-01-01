@@ -77,7 +77,7 @@ in the order you call them; everything else has a fixed place.
 
 | Method                                      | Does                                                                                        |
 |---------------------------------------------|---------------------------------------------------------------------------------------------|
-| `tone($tone)`                               | Colours the line across the card and the buttons.                                           |
+| `tone($tone)`                               | Colours the buttons and, in the `classic` layout, the line across the card.                 |
 | `preheader($text)`                          | Sets the line a client shows after the subject. Unset, it scrapes the body.                 |
 | `heading($text)`                            | Prints the title of the card.                                                               |
 | `greeting($text)`                           | Prints the opening line. Unset, nothing.                                                    |
@@ -161,24 +161,29 @@ The config says how the frame of every mail looks. `look()` changes it for one, 
 
 ```php
 use MailFrame\Colors;
+use MailFrame\Layout;
 use MailFrame\Look;
 
 ->look(new Look(
     logo: 'img/logo-email-green.png',
-    logoInCard: true,
-    toneLine: false,
+    layout: Layout::letterhead,
     colors: new Colors(page: '#eaf6f4', border: '#c9e8e3', link: '#0f766e', figure: '#134e4a'),
 ))
 ```
 
-`Look` takes `logo`, `logoWidth`, `logoInCard`, `toneLine`, `smallPrintCentered` and `colors`, and `Colors` the keys of
-`colors`. What you leave out is the config's (see Configuration). Both are readonly, and their properties hold what applies,
-so `$look->colors->link` is the colour for a link that you style yourself.
+`Look` takes `logo`, `logoWidth`, `layout` and `colors`, and `Colors` the keys of `colors`. What you leave out is the
+config's (see Configuration). Both are readonly, and their properties hold what applies, so `$look->colors->link` is the
+colour for a link that you style yourself.
+
+There are two layouts:
+
+| `Layout`     | The logo                                | The mail's tone                          | The heading | The small print |
+|--------------|-----------------------------------------|------------------------------------------|-------------|-----------------|
+| `classic`    | Centred above the card.                 | A line across the card, and the buttons. | 20 pixels   | At the start.   |
+| `letterhead` | At the start of the card, above a rule. | The buttons.                             | 23 pixels   | Centred.        |
 
 Buttons, and the ground of panels, figures and codes, take their colours from the tones. For a button in the colour of the
 portal, hand the constructor a neutral tone of that colour. A `Tone` can be a readonly class as well as an enum.
-
-With the logo in the card, the heading is 23 pixels instead of 20.
 
 ## Package mail
 
@@ -225,7 +230,7 @@ use Illuminate\Support\HtmlString;
 The frame follows the language the mail is rendered in: Laravel sets it from the notification's `locale()`, or from
 `preferredLocale()` on a notifiable that implements `HasLocalePreference`. An Arabic, Hebrew or Persian mail gets
 `dir="rtl"`, and fact values, figures, the cells of a table, panels and a button's URL keep their own order. A code reads left
-to right, with no mark that copying it would pick up. A logo in the card stands at the right.
+to right, with no mark that copying it would pick up. The logo of a `letterhead` stands at the right.
 
 An `Htmlable` fact, figure, cell or panel is marked as a whole, so keep its markup inline, with `<span>`, `<strong>` and
 `<br>`. A `<div>` puts each mark on a line of its own, which adds a blank line above and below it.
@@ -245,30 +250,27 @@ php artisan vendor:publish --tag=mail-frame-config
 
 Set only the keys you change.
 
-| Key                    | Default   | Meaning                                                                                                     |
-|------------------------|-----------|-------------------------------------------------------------------------------------------------------------|
-| `logo`                 | `null`    | A public PNG path, passed to `asset()`. `null` prints `config('app.name')`.                                 |
-| `logo_width`           | `120`     | In pixels.                                                                                                  |
-| `logo_in_card`         | `false`   | `true` puts the logo at the start of the card, above a rule.                                                |
-| `tone_line`            | `true`    | The line across the card in the mail's tone.                                                                |
-| `small_print_centered` | `false`   | Centres everything below the card.                                                                          |
-| `colors.page`          | `#f5f6f8` | Behind the card.                                                                                            |
-| `colors.rule`          | `#e5e7eb` | The rules in the card, such as those between facts.                                                         |
-| `colors.heading`       | `#111827` | The site name, the heading, section titles, fact values, table cells after the first column and panel text. |
-| `colors.text`          | `#374151` | The body.                                                                                                   |
-| `colors.muted`         | `#69717f` | Fact labels, table headings and everything below the card.                                                  |
-| `colors.link`          | `#2563eb` | Links in the body.                                                                                          |
-| `colors.border`        | `null`    | The card's border. `null` follows `colors.rule`.                                                            |
-| `colors.figure`        | `null`    | A figure and a code. `null` follows `colors.heading`.                                                       |
-
-The logo, or the site name without one, is centred above the card in every language unless `logo_in_card` is set.
+| Key              | Default           | Meaning                                                                                                     |
+|------------------|-------------------|-------------------------------------------------------------------------------------------------------------|
+| `logo`           | `null`            | A public PNG path, passed to `asset()`. `null` prints `config('app.name')`.                                 |
+| `logo_width`     | `120`             | In pixels.                                                                                                  |
+| `layout`         | `Layout::classic` | `classic` or `letterhead` (see Look).                                                                       |
+| `colors.page`    | `#f5f6f8`         | Behind the card.                                                                                            |
+| `colors.rule`    | `#e5e7eb`         | The rules in the card, such as those between facts.                                                         |
+| `colors.heading` | `#111827`         | The site name, the heading, section titles, fact values, table cells after the first column and panel text. |
+| `colors.text`    | `#374151`         | The body.                                                                                                   |
+| `colors.muted`   | `#69717f`         | Fact labels, table headings and everything below the card.                                                  |
+| `colors.link`    | `#2563eb`         | Links in the body.                                                                                          |
+| `colors.border`  | `null`            | The card's border. `null` follows `colors.rule`.                                                            |
+| `colors.figure`  | `null`            | A figure and a code. `null` follows `colors.heading`.                                                       |
 
 Use a PNG on an opaque background for the logo: Outlook 2016 and older cannot show SVG, and a transparent PNG inverts in
 dark mode.
 
-To change the markup itself, copy the view to `resources/views/vendor/mail-frame/email.blade.php`, or one block's
-partial to `resources/views/vendor/mail-frame/blocks/`, such as `facts.blade.php`. You then own the copy: a package
-update no longer reaches it.
+To change the markup itself, copy a view of the package to the same place below `resources/views/vendor/mail-frame/`:
+`layouts/classic.blade.php` or `layouts/letterhead.blade.php` for the logo, the card and the heading, one of `blocks/`, such
+as `facts.blade.php`, or `email.blade.php` for the page around them. You then own the copy: a package update no longer
+reaches it.
 
 ## Translations
 
@@ -290,15 +292,15 @@ has no file either, the button's line prints its key, so add one; a fact falls b
   right-to-left copy with `Message::FIRST_STRONG_ISOLATE` and `Message::POP_DIRECTIONAL_ISOLATE`, the marks the view
   uses too, and `$message->blocks` lists the body blocks in call order.
 - `Message::content(MailContent\Content $content): static` lays out a package's mail (see Package mail).
-- `MailFrame\Look` and `MailFrame\Colors`: the frame of one mail, for `look()` (see Look).
+- `MailFrame\Look`, `MailFrame\Layout` and `MailFrame\Colors`: the frame of one mail, for `look()` (see Look).
 - `MailFrame\Tone`: the interface your tones implement: `accent()`, `tint()` and `border()`, each a hex colour.
 - `MailFrame\Blocks\Block`: the interface of a body block, one readonly class per type (see Testing). Its `type` is a
   `MailFrame\BlockType` case: `line`, `bullets`, `facts`, `panel`, `action`, `section`, `figure`, `code` or `table`.
 - `MailFrame\Blocks\Fact`: a fact row, `new Fact($label, $value)`, for `facts()` when two rows share a label.
 - `MailFrame\Blocks\Column`: a column of `table()`, `new Column($heading, hiddenOnPhone: true)`.
-- The view `mail-frame::email`, which reads the footer as a `MailFrame\Footer` with `text` and `url`, and its block
-  partials `mail-frame::blocks.{type}`; the config file `mail-frame` (publish tag `mail-frame-config`) and the
-  translation file `mail-frame::email`.
+- The view `mail-frame::email`, which reads the footer as a `MailFrame\Footer` with `text` and `url`, its layouts
+  `mail-frame::layouts.{layout}` and its block partials `mail-frame::blocks.{type}`; the config file `mail-frame` (publish
+  tag `mail-frame-config`) and the translation file `mail-frame::email`.
 
 Anything else, such as the listener that makes the text part, is internal and may change in any release.
 
@@ -337,6 +339,18 @@ $this->assertSame('$40.00', array_column($mail->blocks[1]->rows, 'value', 'label
 ```
 
 ## Upgrading
+
+### From 0.13
+
+A mail looks as before, but its frame is one choice, `layout`, in place of three switches, and each layout has a view of its
+own. If you set none of the switches and copied no view, there is nothing to change. Outlook now keeps the room below
+`facts()` and `panel()` in every mail, where the next line used to stand right against them.
+
+- The config keys `logo_in_card`, `tone_line` and `small_print_centered` are gone, and so are `logoInCard`, `toneLine` and
+  `smallPrintCentered` of `Look`. All three the other way round from their defaults is `Layout::letterhead`; the defaults are
+  `Layout::classic`. To mix them, copy the view of a layout.
+- A copied `email.blade.php`, `blocks/facts.blade.php` or `blocks/panel.blade.php` of 0.13 reads `$look->logoInCard`. Take the
+  package's view again.
 
 ### From 0.12
 

@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use MailFrame\Layout;
+
 return [
 
     // A public PNG path, passed to asset(). Null prints the site name. Not SVG: Outlook 2016 and older cannot show it.
@@ -9,14 +11,8 @@ return [
 
     'logo_width' => 120,
 
-    // True: at the start of the card, above a rule. False: centred above the card.
-    'logo_in_card' => false,
-
-    // The line across the card in the mail's tone.
-    'tone_line' => true,
-
-    // Everything below the card.
-    'small_print_centered' => false,
+    // classic: the logo above the card. letterhead: the logo in the card, above a rule.
+    'layout' => Layout::classic,
 
     // Hex literals, as in Tone. The card itself stays white.
     'colors' => [

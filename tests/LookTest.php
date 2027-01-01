@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace MailFrame\Tests;
 
 use MailFrame\Colors;
+use MailFrame\Layout;
 use MailFrame\Look;
 use MailFrame\Message;
 use MailFrame\Tests\Fixtures\MailTone;
@@ -15,19 +16,17 @@ final class LookTest extends TestCase
     public function test_what_a_look_leaves_out_is_the_configs(): void
     {
         config([
-            'mail-frame.logo'                 => 'img/logo.png',
-            'mail-frame.logo_width'           => '98',
-            'mail-frame.logo_in_card'         => true,
-            'mail-frame.tone_line'            => false,
-            'mail-frame.small_print_centered' => true,
-            'mail-frame.colors.page'          => '#a00001',
+            'mail-frame.logo'        => 'img/logo.png',
+            'mail-frame.logo_width'  => '98',
+            'mail-frame.layout'      => Layout::letterhead,
+            'mail-frame.colors.page' => '#a00001',
         ]);
 
         $look = new Look(logo: 'img/green.png', colors: new Colors(link: '#a00006'));
 
         $this->assertSame(
-            ['img/green.png', 98, true, false, true, '#a00001', '#a00006', '#374151'],
-            [$look->logo, $look->logoWidth, $look->logoInCard, $look->toneLine, $look->smallPrintCentered, $look->colors->page, $look->colors->link, $look->colors->text],
+            ['img/green.png', 98, Layout::letterhead, '#a00001', '#a00006', '#374151'],
+            [$look->logo, $look->logoWidth, $look->layout, $look->colors->page, $look->colors->link, $look->colors->text],
         );
     }
 
@@ -44,7 +43,7 @@ final class LookTest extends TestCase
 
     public function test_a_look_changes_its_own_mail_only(): void
     {
-        $look = new Look(logo: 'img/green.png', logoWidth: 98, logoInCard: true, toneLine: false, smallPrintCentered: true, colors: new Colors(page: '#a00001', border: '#a00007'));
+        $look = new Look(logo: 'img/green.png', logoWidth: 98, layout: Layout::letterhead, colors: new Colors(page: '#a00001', border: '#a00007'));
 
         $changed = $this->html($this->message()->look($look)->heading('Head')->footer('Small'));
         $other = $this->html($this->message()->heading('Head')->footer('Small'));
@@ -57,9 +56,9 @@ final class LookTest extends TestCase
         $this->assertStringNotContainsString('#a0000', $other);
     }
 
-    public function test_the_config_gives_every_mail_a_look(): void
+    public function test_the_config_gives_every_mail_a_layout(): void
     {
-        config(['mail-frame.logo_in_card' => true, 'mail-frame.tone_line' => false, 'mail-frame.small_print_centered' => true]);
+        config(['mail-frame.layout' => Layout::letterhead]);
 
         $html = $this->html($this->message()->heading('Head')->footer('Small'));
 
@@ -76,11 +75,11 @@ final class LookTest extends TestCase
     }
 
     #[DataProvider('directions')]
-    public function test_a_logo_in_the_card_stands_where_a_line_starts(string $locale, string $start, string $margin): void
+    public function test_the_logo_of_a_letterhead_stands_where_a_line_starts(string $locale, string $start, string $margin): void
     {
         app()->setLocale($locale);
 
-        $html = $this->html($this->message()->look(new Look(logo: 'img/logo.png', logoInCard: true))->heading('Head'));
+        $html = $this->html($this->message()->look(new Look(logo: 'img/logo.png', layout: Layout::letterhead))->heading('Head'));
 
         $this->assertStringContainsString('<td class="mail-pad" align="' . $start . '" style="', $html);
         $this->assertStringContainsString("text-align:{$start};", $html);
@@ -90,49 +89,47 @@ final class LookTest extends TestCase
         $this->assertLessThan(strpos($html, '<h1 '), strpos($html, '<img '));
     }
 
-    public function test_a_card_with_no_logo_prints_the_site_name(): void
+    public function test_a_letterhead_with_no_logo_prints_the_site_name(): void
     {
-        $html = $this->html($this->message()->look(new Look(logoInCard: true))->line('Words'));
+        $html = $this->html($this->message()->look(new Look(layout: Layout::letterhead))->line('Words'));
 
         $this->assertStringNotContainsString('<img', $html);
         $this->assertMatchesRegularExpression('~font-weight:700; color:#111827;">\s*Acme\s*</td>~', $html);
         $this->assertSame(1, preg_match_all('~>\s*Acme\s*<~', substr($html, (int)strpos($html, '<body'))), 'Once, not above the card too.');
     }
 
-    public function test_outlook_keeps_the_room_below_a_note_and_rows_with_the_logo_in_the_card(): void
-    {
-        $room = '~</table>\s*<!--\[if mso\]><p style="margin:0; font-size:12px; line-height:20px;">&nbsp;</p>~';
-
-        foreach ([$this->message()->panel('Note'), $this->message()->facts(['A' => '1'])] as $message) {
-            $this->assertDoesNotMatchRegularExpression($room, $this->html($message));
-            $this->assertMatchesRegularExpression($room, $this->html($message->look(new Look(logoInCard: true))));
-        }
-    }
-
-    public function test_the_tone_line_stays_on_the_first_row_of_the_card(): void
+    public function test_the_tone_of_a_letterhead_is_in_its_buttons_only(): void
     {
         foreach ([$this->message()->heading('Head'), $this->message()->line('Words')] as $message) {
-            $html = $this->html($message->tone(MailTone::security)->look(new Look(logoInCard: true)));
+            $html = $this->html($message->tone(MailTone::security)->look(new Look(layout: Layout::letterhead))->action('Go', 'https://example.test'));
 
-            $this->assertSame(1, substr_count($html, 'border-top:3px solid'));
-            $this->assertStringContainsString('<td class="mail-pad" align="left" style="border-top:3px solid #b91c33; border-radius:13px 13px 0 0; padding:20px 32px;', $html);
+            $this->assertStringNotContainsString('border-top:3px solid', $html);
+            $this->assertStringContainsString('bgcolor="#b91c33"', $html);
         }
     }
 
-    public function test_a_mail_can_do_without_the_tone_line(): void
+    public function test_a_mail_can_have_the_classic_layout_where_the_site_has_another(): void
     {
-        $look = new Look(toneLine: false);
+        config(['mail-frame.layout' => Layout::letterhead]);
 
-        $this->assertStringNotContainsString('border-top:3px solid', $this->html($this->message()->look($look)->heading('Head')->action('Go', 'https://example.test')));
-        $this->assertStringNotContainsString('border-top:3px solid', $this->html($this->message()->look($look)->line('Words')));
-        $this->assertStringContainsString('bgcolor="#1b45f5"', $this->html($this->message()->look($look)->action('Go', 'https://example.test')), 'The button keeps the tone.');
+        $html = $this->html($this->message()->look(new Look(layout: Layout::classic))->heading('Head'));
+
+        $this->assertStringContainsString('border-top:3px solid', $html);
+        $this->assertStringContainsString('font-size:20px;', $html);
+    }
+
+    public function test_the_layout_survives_a_cached_config(): void
+    {
+        $cached = eval('return ' . var_export(config('mail-frame'), true) . ';');
+
+        $this->assertSame(Layout::classic, $cached['layout']);
     }
 
     public function test_a_look_colours_every_part(): void
     {
         $colors = new Colors('#a00001', '#a00002', '#a00003', '#a00004', '#a00005', '#a00006', '#a00007', '#a00008');
 
-        $html = $this->html($this->message()->look(new Look(logoInCard: true, colors: $colors))
+        $html = $this->html($this->message()->look(new Look(layout: Layout::letterhead, colors: $colors))
             ->preheader('P')->heading('H')->facts(['A' => '1'])->section('S')->figure('F', '1')->code('C')->table(['A', 'B'], [['1', '2']])
             ->panel('Q', title: 'T')->action('Go', 'https://example.test')->footnote('N')->footer('F', 'https://example.test'));
 

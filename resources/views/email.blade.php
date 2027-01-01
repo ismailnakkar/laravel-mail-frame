@@ -22,10 +22,6 @@
     [$start, $end] = $rtl ? ['right', 'left'] : ['left', 'right'];
     $font = "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
     [$fsi, $pdi] = $rtl ? [Message::FIRST_STRONG_ISOLATE, Message::POP_DIRECTIONAL_ISOLATE] : ['', ''];
-    // A cell border: a 3px row would scale the radius down.
-    $toneLine = $look->toneLine ? "border-top:3px solid {$tone->accent()}; border-radius:13px 13px 0 0;" : '';
-    // On the first row of the card.
-    [$logoLine, $toneLine] = $look->logoInCard ? [$toneLine, ''] : ['', $toneLine];
     $buttons = array_filter($blocks, static fn (Block $block): bool => $block instanceof Button);
     $hidesOnPhone = array_any($blocks, static fn (Block $block): bool => $block instanceof Table && $block->hidesOnPhone());
     // A client fills a short preview line from the body: characters that nobody sees keep a code out of it.
@@ -71,72 +67,7 @@
             {{-- Outlook ignores max-width: this table fixes the column at 600px. --}}
             <!--[if mso]><table role="presentation" width="600" align="center" cellpadding="0" cellspacing="0" border="0"><tr><td><![endif]-->
             <table role="presentation" width="100%" align="center" cellpadding="0" cellspacing="0" border="0" style="width:100%; max-width:600px;">
-@if (! $look->logoInCard)
-                <tr>
-                    {{-- Both: Outlook ignores display:block and centres from the cell, everything else needs the margins. --}}
-                    <td align="center" style="padding:0 4px 18px; font-family:{!! $font !!}; font-size:17px; font-weight:700; color:{{ $colors['heading'] }};">
-                        @if ($look->logo)
-                            @include('mail-frame::logo', ['margin' => '0 auto'])
-                        @else
-                            {{ $site }}
-                        @endif
-                    </td>
-                </tr>
-@endif
-                <tr>
-                    <td style="background:#ffffff; border:1px solid {{ $colors['border'] }}; border-radius:14px;">
-                        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
-@if ($look->logoInCard)
-                            <tr>
-                                <td class="mail-pad" align="{{ $start }}" style="{{ $logoLine }} padding:20px 32px; border-bottom:1px solid {{ $colors['rule'] }}; text-align:{{ $start }}; font-family:{!! $font !!}; font-size:17px; line-height:1.35; font-weight:700; color:{{ $colors['heading'] }};">
-                                    @if ($look->logo)
-                                        @include('mail-frame::logo', ['margin' => $rtl ? '0 0 0 auto' : '0 auto 0 0'])
-                                    @else
-                                        {{ $site }}
-                                    @endif
-                                </td>
-                            </tr>
-@endif
-                            @if ($heading)
-                                <tr>
-                                    <td class="mail-pad mail-head" style="{{ $toneLine }} padding:30px 32px 0;"><h1 style="margin:0; font-family:{!! $font !!}; font-size:{{ $look->logoInCard ? '23px' : '20px' }}; line-height:1.35; font-weight:700; {{ $rtl ? '' : 'letter-spacing:-0.01em; ' }}color:{{ $colors['heading'] }};">{{ $heading }}</h1></td>
-                                </tr>
-                            @endif
-                            <tr>
-                                <td class="mail-pad mail-body" style="{{ $heading ? 'padding:14px' : "{$toneLine} padding:30px" }} 32px 30px; font-family:{!! $font !!}; font-size:15px; line-height:1.65; color:{{ $colors['text'] }};">
-                                    @if ($greeting)
-                                        <p style="margin:0 0 16px;">{{ $greeting }}</p>
-                                    @endif
-
-                                    @foreach ($blocks as $block)
-                                        @include($block->type->view(), ['block' => $block])
-                                    @endforeach
-
-                                    @if ($salutation)
-                                        <p style="margin:0 0 16px;">{{ $salutation }}<br />{{ $signature ?? $site }}</p>
-                                    @endif
-                                </td>
-                            </tr>
-                        </table>
-                    </td>
-                </tr>
-                @if ($footnote || $buttons || $footer)
-                    <tr>
-                        <td {!! $look->smallPrintCentered ? 'align="center" ' : '' !!}style="padding:22px 8px 0; {{ $look->smallPrintCentered ? 'text-align:center; ' : '' }}font-family:{!! $font !!}; font-size:12.5px; line-height:1.6; color:{{ $colors['muted'] }};">
-                            @if ($footnote)
-                                <div style="margin:0 0 8px;">{{ $footnote }}</div>
-                            @endif
-                            @foreach ($buttons as $button)
-                                {{-- For clients that strip the button. Marks outside the link, so its label stays its URL. The text part drops mail-url: it has the URL on the button's line. --}}
-                                <p class="mail-url" style="margin:0 0 8px;">{{ trans_choice('mail-frame::email.trouble-clicking', count($buttons), ['action' => Message::isolate((string) $button->text)]) }}<br />{{ $fsi }}<a href="{{ $button->url }}" style="word-break:break-all; color:{{ $colors['muted'] }};">{{ $button->url }}</a>{{ $pdi }}</p>
-                            @endforeach
-                            @if ($footer)
-                                {{ $footer->text }}<br />
-                                <a href="{{ $footer->url }}" style="color:{{ $colors['muted'] }};">{{ $site }}</a>
-                            @endif
-                        </td>
-                    </tr>
-                @endif
+                @include($look->layout->view())
             </table>
             <!--[if mso]></td></tr></table><![endif]-->
         </td>

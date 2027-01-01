@@ -25,8 +25,8 @@ use MailFrame\Tests\Fixtures\MailTone;
 use PHPUnit\Framework\Attributes\DataProvider;
 
 /**
- * A site that uses nothing new keeps its mail byte for byte. 0.12 wrote the files in Fixtures/unchanged: a change here is
- * one that every site sees, so it belongs in the README's Upgrading section.
+ * The mail of a site that sets no layout, byte for byte as 0.14 wrote it to Fixtures/unchanged: a change here is one that
+ * every such site sees, so it belongs in the README's Upgrading section.
  */
 final class UnchangedTest extends TestCase
 {
@@ -57,7 +57,7 @@ final class UnchangedTest extends TestCase
      * @param  Closure(Message): Message  $build
      */
     #[DataProvider('mails')]
-    public function test_a_mail_that_uses_nothing_new_stays_the_same(string $file, string $locale, array $config, Closure $build): void
+    public function test_the_mail_of_a_site_that_sets_no_layout_stays_the_same(string $file, string $locale, array $config, Closure $build): void
     {
         config(['mail-frame' => $config]);
         new MailFrameServiceProvider($this->app)->register();

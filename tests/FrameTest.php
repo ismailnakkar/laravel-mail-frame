@@ -518,4 +518,11 @@ final class FrameTest extends TestCase
 
         return $found[1];
     }
+
+    public function test_outlook_keeps_the_room_below_a_note_and_rows(): void
+    {
+        foreach ([$this->message()->panel('Note'), $this->message()->facts(['A' => '1'])] as $message) {
+            $this->assertMatchesRegularExpression('~</table>\s*<!--\[if mso\]><p style="margin:0; font-size:12px; line-height:20px;">&nbsp;</p>~', $this->html($message));
+        }
+    }
 }
