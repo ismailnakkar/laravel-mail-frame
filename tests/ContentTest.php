@@ -16,8 +16,8 @@ use MailContent\Blocks\LinkedLine;
 use MailContent\Blocks\Links;
 use MailContent\Blocks\Panel;
 use MailContent\Content;
+use MailFrame\Blocks\Code as FrameCode;
 use MailFrame\Blocks\Line as FrameLine;
-use MailFrame\Blocks\Panel as FramePanel;
 use MailFrame\BlockType;
 use MailFrame\Message;
 use MailFrame\Tests\Fixtures\Alert;
@@ -74,11 +74,11 @@ final class ContentTest extends TestCase
         $this->assertStringContainsString('If <b>not</b>, contact "us" <https://example.test/contact?a=1&b=2> & now.', (string)$this->send($message)->getTextBody());
     }
 
-    public function test_a_code_is_a_panel_in_the_neutral_tone(): void
+    public function test_a_code_stands_in_large_letters_in_the_neutral_tone(): void
     {
         $message = $this->message()->tone(MailTone::security)->content($this->content([new Code('123456')]));
 
-        $this->assertEquals([new FramePanel('123456', MailTone::routine)], $message->blocks);
+        $this->assertEquals([new FrameCode('123456', MailTone::routine)], $message->blocks);
     }
 
     public function test_the_tone_is_left_alone(): void

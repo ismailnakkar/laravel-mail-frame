@@ -25,7 +25,7 @@ use MailFrame\Tests\Fixtures\MailTone;
 use PHPUnit\Framework\Attributes\DataProvider;
 
 /**
- * The mail of a site that sets no layout, byte for byte as 0.14 wrote it to Fixtures/unchanged: a change here is one that
+ * The mail of a site that sets no layout, byte for byte as 0.15 wrote it to Fixtures/unchanged: a change here is one that
  * every such site sees, so it belongs in the README's Upgrading section.
  */
 final class UnchangedTest extends TestCase

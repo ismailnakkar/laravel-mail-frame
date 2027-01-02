@@ -252,7 +252,7 @@ class Message extends MailMessage
                 $block instanceof ContentBlocks\Panel      => $this->panel($block->text),
                 $block instanceof ContentBlocks\Links      => $this->bullets(array_map(self::link(...), $block->links)),
                 $block instanceof ContentBlocks\Button     => $this->action($block->text, $block->url),
-                $block instanceof ContentBlocks\Code       => $this->panel($block->code),
+                $block instanceof ContentBlocks\Code       => $this->code($block->code),
                 // A block type newer than this release: its text, one line() each.
                 default => $this->lines($block->lines()),
             };
